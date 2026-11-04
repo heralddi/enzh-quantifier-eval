@@ -1,6 +1,7 @@
 import collections
 import json
 import pathlib
+import re
 
 import pytest
 
@@ -16,9 +17,16 @@ REQUIRED_FIELDS = {
     "cont_A",
     "cont_B",
     "forced",
+    "reading",
     "note",
 }
 PHENOMENA = {"scalar_implicature", "scope", "numeral", "distributivity"}
+READINGS = {
+    "scalar_implicature": {"upper_bounded", "at_least"},
+    "scope": {"surface", "inverse"},
+    "numeral": {"exact", "at_least"},
+    "distributivity": {"collective", "distributive"},
+}
 
 
 @pytest.fixture(scope="module")
@@ -50,6 +58,7 @@ def test_pairing(rows):
         assert langs == ["en", "zh"], pid
         assert len({m["phenomenon"] for m in members}) == 1, pid
         assert len({m["forced"] for m in members}) == 1, pid
+        assert len({m["reading"] for m in members}) == 1, pid
     per_phen = collections.Counter(r["phenomenon"] for r in rows)
     assert all(v == 32 for v in per_phen.values())
 
@@ -62,6 +71,26 @@ def test_forced_balance(rows):
         for lang in ("en", "zh"):
             a, b = counts[(ph, lang, "A")], counts[(ph, lang, "B")]
             assert (a, b) == (8, 8), (ph, lang, a, b)
+    # The slot is also balanced within each reading type.
+    by_reading = collections.Counter(
+        (r["phenomenon"], r["language"], r["reading"], r["forced"]) for r in rows
+    )
+    for key, n in by_reading.items():
+        assert n == 4, (key, n)
+
+
+def test_reading_field(rows):
+    counts = collections.Counter(
+        (r["phenomenon"], r["language"], r["reading"]) for r in rows
+    )
+    for ph, readings in READINGS.items():
+        assert {r["reading"] for r in rows if r["phenomenon"] == ph} == readings
+        for lang in ("en", "zh"):
+            for reading in readings:
+                assert counts[(ph, lang, reading)] == 8, (ph, lang, reading)
+    for r in rows:
+        prefix = f"forced reading: {r['reading']};"
+        assert r["note"].startswith(prefix), r["item_id"]
 
 
 def test_continuation_length_matching(rows):
@@ -86,4 +115,29 @@ def test_target_wording_constraints(rows):
         if ph == "numeral":
             assert ("three" in tgt.lower()) if lang == "en" else ("三" in tgt)
         if ph == "scope":
-            assert ("every" in tgt.lower()) if lang == "en" else ("每" in tgt)
+            # EN targets are "Every N ... a N". ZH surface-forced targets keep
+            # the indefinite after 每...都, inverse-forced ones front 有一.
+            if lang == "en":
+                assert re.match(r"Every \w+ .*\ban? \w+", tgt), r["item_id"]
+            else:
+                head, _, tail = tgt.partition("都")
+                assert "每" in head and tail, r["item_id"]
+                if r["reading"] == "inverse":
+                    assert tgt.startswith("有一") and "一" not in tail, r["item_id"]
+                else:
+                    assert not tgt.startswith("有") and "一" in tail, r["item_id"]
+
+
+def test_scope_continuations(rows):
+    # The congruent continuation says that the witnesses differ under the
+    # surface reading and that one witness is shared under the inverse one.
+    for r in rows:
+        if r["phenomenon"] != "scope":
+            continue
+        other = "B" if r["forced"] == "A" else "A"
+        cong, incong = r["cont_" + r["forced"]], r["cont_" + other]
+        same, differ = (cong, incong) if r["reading"] == "inverse" else (incong, cong)
+        if r["language"] == "en":
+            assert "same" in same and "different" in differ, r["item_id"]
+        else:
+            assert "同一" in same and "各不相同" in differ, r["item_id"]
