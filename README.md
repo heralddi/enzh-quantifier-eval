@@ -85,8 +85,8 @@ Most of that does not hold up:
   differ in token count, the model picked the shorter one 70 times. Always
   picking the shorter one (ties counted as half) would score 59.8.
 - On English scope the model picked the "different for everyone" continuation
-  in all 16 items, and that continuation is the shorter one in 14 of them. So
-  the 50.0 is a fixed preference, not guessing.
+  in all 16 items. It was shorter in tokens in 14 of them. Eight items
+  supported each reading, so the repeated choice scored 8 out of 16.
 - With the difference in token count in the model (a Bayesian regression on
   the surprisal difference), the estimate of every cell is still positive, but
   only Mandarin numerals have an interval that excludes zero.
