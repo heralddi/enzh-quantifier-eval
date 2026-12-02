@@ -4,7 +4,7 @@ type: dataset
 title: "enzh-quantifier-eval: a parallel English and Mandarin test suite for context-forced quantifier and scalar interpretation"
 authors:
   - family-names: Di
-    given-names: Bao
+    given-names: Herald
 repository-code: "https://github.com/heralddi/enzh-quantifier-eval"
 license:
   - MIT
