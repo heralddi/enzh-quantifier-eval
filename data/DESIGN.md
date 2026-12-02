@@ -22,6 +22,23 @@ slot bias performs at chance. Reading types alternate in blocks of four
 other; for scalar_implicature, pairs 1 to 8 and 9 to 16), so the forced
 slot is also balanced within each reading type.
 
+## Item fields
+
+[`items.jsonl`](items.jsonl) has one JSON object per line, with 128 items in total.
+
+| field | |
+|---|---|
+| pair_id | id shared by the English and the Mandarin version of a scenario, e.g. `sc05` |
+| item_id | row id, e.g. `sc05_zh` |
+| language | `en` or `zh` |
+| phenomenon | `scalar_implicature`, `scope`, `numeral` or `distributivity` |
+| context | the discourse that forces one reading |
+| target | the sentence with the ambiguous expression |
+| cont_A, cont_B | the two continuations |
+| forced | `A` or `B`: the continuation that fits the forced reading |
+| reading | the forced reading: `upper_bounded` or `at_least`, `surface` or `inverse`, `exact` or `at_least`, `collective` or `distributive` |
+| note | a short design note |
+
 ## Phenomena
 
 ### scalar_implicature (si01 to si16)
