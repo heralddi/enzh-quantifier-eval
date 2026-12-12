@@ -64,3 +64,23 @@ def test_score_item_prefers_favoured_continuation():
     rec2 = score_item(model, tok, row_flipped)
     assert rec2["choice"] == "B"
     assert rec2["congruent"] == 0
+
+
+def test_output_paths(monkeypatch):
+    from src import score
+
+    calls = []
+
+    def record(items, out, models, normalise, device):
+        calls.append((out, normalise))
+
+    monkeypatch.setattr(score, "run", record)
+    for args in ([], ["--normalise"], ["--normalise", "--out", "my.csv"]):
+        monkeypatch.setattr("sys.argv", ["score", *args])
+        score.main()
+
+    assert calls == [
+        ("results/scores.csv", False),
+        ("results/scores_per_token.csv", True),
+        ("my.csv", True),
+    ]
