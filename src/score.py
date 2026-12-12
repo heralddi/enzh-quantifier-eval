@@ -130,7 +130,7 @@ def run(items_path, out_path, model_names, normalise=False, device=None):
 
     if not rows_out:
         raise SystemExit("no items were scored, nothing to write")
-    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    os.makedirs(os.path.dirname(out_path) or ".", exist_ok=True)
     fieldnames = list(rows_out[0].keys())
     with open(out_path, "w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=fieldnames)
@@ -142,7 +142,10 @@ def run(items_path, out_path, model_names, normalise=False, device=None):
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--items", default="data/items.jsonl")
-    ap.add_argument("--out", default="results/scores.csv")
+    ap.add_argument(
+        "--out",
+        help="output CSV (default: results/scores.csv, or results/scores_per_token.csv with --normalise)",
+    )
     ap.add_argument("--models", nargs="+", default=DEFAULT_MODELS)
     ap.add_argument(
         "--normalise",
@@ -155,6 +158,8 @@ def main():
         help="cpu, cuda, or mps (default: autodetect)",
     )
     args = ap.parse_args()
+    if args.out is None:
+        args.out = "results/scores_per_token.csv" if args.normalise else "results/scores.csv"
     run(
         args.items,
         args.out,
